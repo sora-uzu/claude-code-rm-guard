@@ -15,6 +15,14 @@ BLOCK = [
     "ls | xargs rm",
     "if true; then rm a; fi",
     "cat <<'EOF' > notes.md\nhi\nEOF\nrm a",
+    "# clean up\nrm -rf build",
+    "ls # don't\nrm a",
+    'f=$(mktemp); rm "$f"',
+    "(cd a && ls); rm b",
+    "cat <(rm a)",
+    "f() { rm a; }; f",
+    "if rm a; then ls; fi",
+    "nice rm a",
     'echo "unbalanced',  # cannot be read, so it is stopped
 ]
 ALLOW = [
@@ -22,6 +30,10 @@ ALLOW = [
     'echo "never use rm here" >> README.md',
     'grep "rm " notes.txt',
     "cat <<'EOF' > notes.md\nit's fine to write rm here\nrm a\nEOF",
+    "# don't rm this\nls",
+    'git commit -m "fix #12: rm the old file"',
+    "ls \\\n  rm",
+    "ls 2>&1 | cat",
 ]
 # Known gaps. If one of these starts to be blocked, update the README.
 NOT_CAUGHT = [
@@ -30,6 +42,9 @@ NOT_CAUGHT = [
     'bash -c "rm a"',
     "bash <<EOF\nrm a\nEOF",
     'echo "$(rm a)"',
+    "timeout 10 rm a",
+    "sudo -u bob rm a",
+    "X=rm; $X a",
 ]
 
 

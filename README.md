@@ -13,7 +13,7 @@ It checks which program each command runs. It does not search the text for `rm`.
 
 When it blocks a command, it tells Claude to move the file into `trash/` instead.
 
-One Python file of about 45 lines. Standard library only, no network calls.
+One Python file of about 50 lines. Standard library only, no network calls.
 
 ## Install
 
@@ -27,6 +27,8 @@ One Python file of about 45 lines. Standard library only, no network calls.
 
 - `find . -delete` and `git reset --hard`
 - `bash -c "rm a"`, `bash <<EOF`, and `echo "$(rm a)"`
+- `timeout 10 rm a` and `sudo -u bob rm a`, where a value comes before `rm`
+- A name that comes from a variable, such as `X=rm; $X a`
 - Deleting from another language, such as Python
 
 It catches slips. It is not a security boundary. Keep files you can't lose in git and in a backup.
@@ -37,9 +39,16 @@ It catches slips. It is not a security boundary. Keep files you can't lose in gi
 python3 -m unittest discover -s tests
 ```
 
-They cover 9 commands that must be blocked, 4 that must run, and the 5 known gaps above.
+They cover 17 commands that must be blocked, 8 that must run, and the 8 known gaps above.
 
 Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
+
+## Changes
+
+**2026-12-25.** The first version let two common commands through. If you copied it earlier, copy `guard_rm.py` again.
+
+- A comment line hid every command after it, so `rm` ran in a command that starts with `# clean up`
+- `rm` right after `);` was missed, as in `f=$(mktemp); rm "$f"`
 
 ## More hooks
 

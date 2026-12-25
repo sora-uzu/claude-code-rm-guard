@@ -5,19 +5,23 @@ import re
 import shlex
 import sys
 
-SEPARATORS = {";", "&&", "||", "|", "&", "(", ")"}
-PREFIX = {"sudo", "command", "env", "xargs", "time", "nohup", "exec", "then", "do", "else", "{", "!"}
+PREFIX = {"sudo", "command", "env", "xargs", "time", "nice", "nohup", "exec",
+          "if", "elif", "while", "until", "then", "do", "else", "{", "!"}
 # text handed to a program, not commands
 HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*(['\"]?)(\w+)\1(.*)\n(?:.*\n)*?[ \t]*\2[ \t]*(?=\n|$)")
+# quoted text comes first, so a # inside quotes is not a comment
+COMMENT = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.)|(?<![^\s;&|()])#[^\n]*""", re.S)
 
 
 def runs_rm(command):
-    command = HEREDOC.sub(r"\3", command)
-    lexer = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=True)
+    command = COMMENT.sub(lambda m: m.group(1) or "", HEREDOC.sub(r"\3", command))
+    command = command.replace("\\\n", " ").replace("\n", " ; ")
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
+    lexer.commenters = ""
     at_head = True
     for word in lexer:
-        if word in SEPARATORS:
+        if set(word) <= set("();<>|&") and set(word) - set("<>"):  # ; && | ( and also ); or <(
             at_head = True
         elif at_head and (word in PREFIX or word.startswith("-") or "=" in word):
             continue  # the real command comes after sudo or FOO=1
