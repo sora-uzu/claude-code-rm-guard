@@ -1,0 +1,48 @@
+# claude-code-rm-guard
+
+A Claude Code hook that blocks `rm`, and leaves `git commit -m "rm the old file"` alone.
+
+It checks which program each command runs. It does not search the text for `rm`.
+
+| Command | Result |
+|---|---|
+| `rm a`, `sudo rm -rf build`, `cd a && rm b`, `ls \| xargs rm` | blocked |
+| `git commit -m "rm the old file"` | runs |
+| `echo "never use rm here" >> README.md` | runs |
+| `grep "rm " notes.txt` | runs |
+
+When it blocks a command, it tells Claude to move the file into `trash/` instead.
+
+One Python file of about 45 lines. Standard library only, no network calls.
+
+## Install
+
+1. Copy [`.claude/hooks/guard_rm.py`](.claude/hooks/guard_rm.py) into your project's `.claude/hooks/` folder.
+2. Add the `PreToolUse` entry from [`.claude/settings.json`](.claude/settings.json) to your own `.claude/settings.json`. If you already have hooks, add it next to them.
+3. Type `/hooks` in Claude Code. The new entry should be listed.
+
+**Then break the rule on purpose.** In a throwaway folder, create `old.log` and ask Claude to delete it with `rm`. If it is refused and the file is still there, the hook works.
+
+## What it does not catch
+
+- `find . -delete` and `git reset --hard`
+- `bash -c "rm a"`, `bash <<EOF`, and `echo "$(rm a)"`
+- Deleting from another language, such as Python
+
+It catches slips. It is not a security boundary. Keep files you can't lose in git and in a backup.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+They cover 9 commands that must be blocked, 4 that must run, and the 5 known gaps above.
+
+Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
+
+## More hooks
+
+This repository is complete and free (MIT). I also sell [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz), a paid pack of eight hooks with an installer. It covers `find -delete`, `git reset --hard`, leaked keys, and "done" without a passing test.
+
+Written with help from AI. Not affiliated with Anthropic.
