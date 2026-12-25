@@ -4,6 +4,8 @@ A Claude Code hook that blocks `rm`, and leaves `git commit -m "rm the old file"
 
 It checks which program each command runs. It does not search the text for `rm`.
 
+**Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test.
+
 | Command | Result |
 |---|---|
 | `rm a`, `sudo rm -rf build`, `cd a && rm b`, `ls \| xargs rm` | blocked |
@@ -25,13 +27,13 @@ One Python file of about 50 lines. Standard library only, no network calls.
 
 ## What it does not catch
 
-- `find . -delete` and `git reset --hard`
-- `bash -c "rm a"`, `bash <<EOF`, and `echo "$(rm a)"`
-- `timeout 10 rm a` and `sudo -u bob rm a`, where a value comes before `rm`
-- A name that comes from a variable, such as `X=rm; $X a`
-- Deleting from another language, such as Python
-
-My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz), blocks everything in the first three lines. It also checks for leaked keys, and for "done" without a passing test. It does not catch the last two lines either.
+| Command | This hook | [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) (paid) |
+|---|---|---|
+| `find . -delete`, `git reset --hard` | runs | **blocked** |
+| `bash -c "rm a"`, `bash <<EOF`, `echo "$(rm a)"` | runs | **blocked** |
+| `timeout 10 rm a`, `sudo -u bob rm a` (a value before `rm`) | runs | **blocked** |
+| `X=rm; $X a` (the name comes from a variable) | runs | runs |
+| Deleting from another language, such as Python | runs | runs |
 
 This hook catches slips. It is not a security boundary. Keep files you can't lose in git and in a backup.
 
