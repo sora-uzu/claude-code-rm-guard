@@ -41,16 +41,17 @@ This hook catches slips. It is not a security boundary. Keep files you can't los
 python3 -m unittest discover -s tests
 ```
 
-They cover 17 commands that must be blocked, 8 that must run, and the 8 known gaps above.
+They cover 19 commands that must be blocked, 8 that must run, and the 8 known gaps above.
 
 Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 
 ## Changes
 
-**2026-12-25.** The first version let two common commands through. If you copied it earlier, copy `guard_rm.py` again.
+**2026-12-25.** The first version let these commands through. If you copied it earlier, copy `guard_rm.py` again.
 
 - A comment line hid every command after it, so `rm` ran in a command that starts with `# clean up`
 - `rm` right after `);` was missed, as in `f=$(mktemp); rm "$f"`
+- `rm` after a prefix written with its path was missed, as in `/usr/bin/env rm a`
 
 ## License
 

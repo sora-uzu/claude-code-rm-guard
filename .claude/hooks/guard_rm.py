@@ -23,7 +23,7 @@ def runs_rm(command):
     for word in lexer:
         if set(word) <= set("();<>|&") and set(word) - set("<>"):  # ; && | ( and also ); or <(
             at_head = True
-        elif at_head and (word in PREFIX or word.startswith("-") or "=" in word):
+        elif at_head and (os.path.basename(word) in PREFIX or word.startswith("-") or "=" in word):
             continue  # the real command comes after sudo or FOO=1
         elif at_head:
             if os.path.basename(word) == "rm":

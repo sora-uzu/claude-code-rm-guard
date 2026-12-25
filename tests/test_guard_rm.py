@@ -9,6 +9,8 @@ HOOK = pathlib.Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "guar
 BLOCK = [
     "rm a",
     "/bin/rm a",
+    "/usr/bin/env rm a",
+    "/usr/bin/sudo rm a",
     "sudo rm -rf build",
     "FOO=1 rm a",
     "cd a && rm b",
