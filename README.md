@@ -31,7 +31,9 @@ One Python file of about 50 lines. Standard library only, no network calls.
 - A name that comes from a variable, such as `X=rm; $X a`
 - Deleting from another language, such as Python
 
-It catches slips. It is not a security boundary. Keep files you can't lose in git and in a backup.
+My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz), blocks everything in the first three lines. It also checks for leaked keys, and for "done" without a passing test. It does not catch the last two lines either.
+
+This hook catches slips. It is not a security boundary. Keep files you can't lose in git and in a backup.
 
 ## Tests
 
@@ -50,8 +52,8 @@ Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 - A comment line hid every command after it, so `rm` ran in a command that starts with `# clean up`
 - `rm` right after `);` was missed, as in `f=$(mktemp); rm "$f"`
 
-## More hooks
+## License
 
-This repository is complete and free (MIT). I also sell [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz), a paid pack of eight hooks with an installer. It covers `find -delete`, `git reset --hard`, leaked keys, and "done" without a passing test.
+MIT. This repository is complete and free on its own.
 
 Written with help from AI. Not affiliated with Anthropic.
