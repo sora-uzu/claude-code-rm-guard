@@ -25,6 +25,15 @@ One Python file of about 50 lines. Standard library only, no network calls.
 
 **Then break the rule on purpose.** In a throwaway folder, create `old.log` and ask Claude to delete it with `rm`. If it is refused and the file is still there, the hook works.
 
+## If the hook itself breaks
+
+A hook that crashes exits with code 1, and Claude Code then runs the command anyway. Two things here stop that:
+
+- `guard_rm.py` catches its own errors and exits with 2, which blocks the command. This works on any version.
+- `"onFailure": "block"` in `settings.json` also covers a timeout, a missing `python3`, or a typo in the file. It needs Claude Code 2.1.295 or later. On 2.1.291 it was ignored and did no harm.
+
+The catch: while the hook is broken, every Bash command is blocked, even `git commit`. Fix `guard_rm.py`, or take the entry out of `settings.json`.
+
 ## What it does not catch
 
 | Command | This hook | [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) (paid) |
@@ -43,11 +52,13 @@ This hook catches slips. It is not a security boundary. Keep files you can't los
 python3 -m unittest discover -s tests
 ```
 
-They cover 19 commands that must be blocked, 8 that must run, and the 8 known gaps above.
+They cover 19 commands that must be blocked, 8 that must run, 5 broken inputs that must be blocked, and the 8 known gaps above.
 
 Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 
 ## Changes
+
+**2026-12-26.** If the hook crashed, the command still ran. Now it is blocked. Copy `guard_rm.py` again, and add `"onFailure": "block"` to your entry in `settings.json`. Thanks to Ky, who pointed out the setting in the comments on DEV.
 
 **2026-12-25.** The first version let these commands through. If you copied it earlier, copy `guard_rm.py` again.
 

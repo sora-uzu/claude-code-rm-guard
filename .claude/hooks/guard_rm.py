@@ -46,4 +46,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    except Exception as e:  # a crash exits with 1, and the command would still run
+        print(f"guard_rm.py crashed, so this command was stopped: {e!r}", file=sys.stderr)
+        code = 2
+    sys.exit(code)

@@ -50,9 +50,22 @@ NOT_CAUGHT = [
 ]
 
 
-def run(command):
-    data = json.dumps({"tool_input": {"command": command}})
+# Input the hook cannot handle. A crash must stop the command, not let it run.
+BROKEN_INPUT = [
+    "",
+    "{",
+    "[]",
+    '{"tool_input": "x"}',
+    '{"tool_input": {"command": 5}}',
+]
+
+
+def run_raw(data):
     return subprocess.run([sys.executable, str(HOOK)], input=data, text=True, capture_output=True)
+
+
+def run(command):
+    return run_raw(json.dumps({"tool_input": {"command": command}}))
 
 
 class GuardRm(unittest.TestCase):
@@ -72,6 +85,13 @@ class GuardRm(unittest.TestCase):
         for command in NOT_CAUGHT:
             with self.subTest(command=command):
                 self.assertEqual(run(command).returncode, 0)
+
+    def test_crash_blocks(self):
+        for data in BROKEN_INPUT:
+            with self.subTest(data=data):
+                result = run_raw(data)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("crashed", result.stderr)
 
 
 if __name__ == "__main__":
