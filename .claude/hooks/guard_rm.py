@@ -6,7 +6,9 @@ import shlex
 import sys
 
 PREFIX = {"sudo", "command", "env", "xargs", "time", "nice", "nohup", "exec",
+          "setsid", "ionice", "stdbuf", "busybox",
           "if", "elif", "while", "until", "then", "do", "else", "{", "!"}
+FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}  # find runs the word after these
 # text handed to a program, not commands
 HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*(['\"]?)(\w+)\1(.*)\n(?:.*\n)*?[ \t]*\2[ \t]*(?=\n|$)")
 # quoted text comes first, so a # inside quotes is not a comment
@@ -19,15 +21,18 @@ def runs_rm(command):
     lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
-    at_head = True
+    at_head, in_find = True, False
     for word in lexer:
         if set(word) <= set("();<>|&") and set(word) - set("<>"):  # ; && | ( and also ); or <(
+            at_head, in_find = True, False
+        elif in_find and word in FIND_RUNS:
             at_head = True
         elif at_head and (os.path.basename(word) in PREFIX or word.startswith("-") or "=" in word):
             continue  # the real command comes after sudo or FOO=1
         elif at_head:
             if os.path.basename(word) == "rm":
                 return True
+            in_find = in_find or os.path.basename(word) == "find"
             at_head = False
     return False
 

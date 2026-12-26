@@ -9,13 +9,14 @@ It checks which program each command runs. It does not search the text for `rm`.
 | Command | Result |
 |---|---|
 | `rm a`, `sudo rm -rf build`, `cd a && rm b`, `ls \| xargs rm` | blocked |
+| `find . -name '*.log' -exec rm {} \;` | blocked |
 | `git commit -m "rm the old file"` | runs |
 | `echo "never use rm here" >> README.md` | runs |
 | `grep "rm " notes.txt` | runs |
 
 When it blocks a command, it tells Claude to move the file into `trash/` instead.
 
-One Python file of about 50 lines. Standard library only, no network calls.
+One Python file of about 60 lines. Standard library only, no network calls.
 
 ## Install
 
@@ -24,6 +25,23 @@ One Python file of about 50 lines. Standard library only, no network calls.
 3. Type `/hooks` in Claude Code. The new entry should be listed.
 
 **Then break the rule on purpose.** In a throwaway folder, create `old.log` and ask Claude to delete it with `rm`. If it is refused and the file is still there, the hook works.
+
+## Add a deny rule too
+
+```json
+{ "permissions": { "deny": ["Bash(rm *)"] } }
+```
+
+The rule and the hook miss different things. I ran each command in Claude Code 2.1.291 with only the rule, and through this hook:
+
+| Command | Rule only | This hook |
+|---|---|---|
+| `timeout 10 rm a`, `echo "$(rm a)"` | **blocked** | runs |
+| `bash -c "rm a"` | asks you first | runs |
+| `/bin/rm a`, `xargs -n1 rm` | runs | **blocked** |
+| `find . -exec rm {} \;` | runs | **blocked** |
+
+With both, all of these are stopped or wait for your answer.
 
 ## If the hook itself breaks
 
@@ -38,11 +56,14 @@ The catch: while the hook is broken, every Bash command is blocked, even `git co
 
 | Command | This hook | [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) (paid) |
 |---|---|---|
-| `find . -delete`, `git reset --hard` | runs | **blocked** |
+| `find . -delete`, `git reset --hard`, `git clean -fdx`, `git checkout -- .` | runs | **blocked** |
+| `git rm -f a` | runs | **blocked** |
 | `bash -c "rm a"`, `bash <<EOF`, `echo "$(rm a)"` | runs | **blocked** |
 | `timeout 10 rm a`, `sudo -u bob rm a` (a value before `rm`) | runs | **blocked** |
 | `X=rm; $X a` (the name comes from a variable) | runs | runs |
 | Deleting from another language, such as Python | runs | runs |
+
+Plain `git rm a` runs in both. Git refuses it when the file has changes you haven't committed, so the last commit still has the file. `-f` skips that check.
 
 This hook catches slips. It is not a security boundary. Keep files you can't lose in git and in a backup.
 
@@ -52,11 +73,13 @@ This hook catches slips. It is not a security boundary. Keep files you can't los
 python3 -m unittest discover -s tests
 ```
 
-They cover 19 commands that must be blocked, 8 that must run, 5 broken inputs that must be blocked, and the 8 known gaps above.
+They cover 29 commands that must be blocked, 12 that must run, 5 broken inputs that must be blocked, and 12 known gaps.
 
 Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 
 ## Changes
+
+**2026-12-27.** `find . -exec rm {} \;` got through, and so did `rm` after `setsid`, `ionice`, `stdbuf` or `busybox`. All of them are blocked now. Copy `guard_rm.py` again. Thanks to Henry Yan, who found these, and to Sattyam Jain, who suggested the deny rule, both in the comments on DEV.
 
 **2026-12-26.** If the hook crashed, the command still ran. Now it is blocked. Copy `guard_rm.py` again, and add `"onFailure": "block"` to your entry in `settings.json`. Thanks to Ky, who pointed out the setting in the comments on DEV.
 
@@ -70,4 +93,4 @@ Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 
 MIT. This repository is complete and free on its own.
 
-Written with help from AI. Not affiliated with Anthropic.
+Not affiliated with Anthropic.

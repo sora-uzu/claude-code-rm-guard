@@ -25,6 +25,16 @@ BLOCK = [
     "f() { rm a; }; f",
     "if rm a; then ls; fi",
     "nice rm a",
+    "setsid rm a",
+    "ionice -c3 rm a",
+    "stdbuf -oL rm a",
+    "busybox rm a",
+    "find . -name '*.log' -exec rm {} \\;",
+    "find . -name '*.log' -exec rm -f {} +",
+    "find . -execdir /bin/rm {} \\;",
+    "find . -exec echo {} \\; -exec rm {} \\;",
+    "find . -exec echo {} + -exec rm {} +",
+    "cd a && find . -type f -exec sudo rm {} +",
     'echo "unbalanced',  # cannot be read, so it is stopped
 ]
 ALLOW = [
@@ -36,11 +46,19 @@ ALLOW = [
     'git commit -m "fix #12: rm the old file"',
     "ls \\\n  rm",
     "ls 2>&1 | cat",
+    "find . -name rm",
+    "find . -exec grep rm {} \\;",
+    "find . -name '*.log' | grep rm",
+    "git rm --cached a",
 ]
 # Known gaps. If one of these starts to be blocked, update the README.
 NOT_CAUGHT = [
     "find . -delete",
     "git reset --hard",
+    "git clean -fdx",
+    "git checkout -- .",
+    "git rm a",
+    "git rm -f a",
     'bash -c "rm a"',
     "bash <<EOF\nrm a\nEOF",
     'echo "$(rm a)"',
