@@ -4,19 +4,21 @@ A Claude Code hook that blocks `rm`, and leaves `git commit -m "rm the old file"
 
 It checks which program each command runs. It does not search the text for `rm`.
 
-**Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test.
+**Last update: December 27, 2026.** Readers on DEV found ways past it, and I fixed the ones a hook like this can fix. See [what changed](#changes) and [what still gets through](#what-it-does-not-catch).
+
+**Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test. The pack was updated on the same day, to version 1.6. It blocks every command here that this hook blocks, and can also lock a folder with the sandbox.
 
 | Command | Result |
 |---|---|
 | `rm a`, `sudo rm -rf build`, `cd a && rm b`, `ls \| xargs rm` | blocked |
-| `find . -name '*.log' -exec rm {} \;` | blocked |
+| `timeout 10 rm a`, `2>/dev/null rm a`, `find . -name '*.log' -exec rm {} \;` | blocked |
 | `git commit -m "rm the old file"` | runs |
 | `echo "never use rm here" >> README.md` | runs |
 | `grep "rm " notes.txt` | runs |
 
 When it blocks a command, it tells Claude to move the file into `trash/` instead.
 
-One Python file of about 60 lines. Standard library only, no network calls.
+One Python file of about 80 lines. Standard library only, no network calls.
 
 ## Install
 
@@ -36,7 +38,7 @@ The rule and the hook miss different things. I ran each command in Claude Code 2
 
 | Command | Rule only | This hook |
 |---|---|---|
-| `timeout 10 rm a`, `echo "$(rm a)"` | **blocked** | runs |
+| `echo "$(rm a)"` | **blocked** | runs |
 | `bash -c "rm a"` | asks you first | runs |
 | `/bin/rm a`, `xargs -n1 rm` | runs | **blocked** |
 | `find . -exec rm {} \;` | runs | **blocked** |
@@ -54,18 +56,25 @@ The catch: while the hook is broken, every Bash command is blocked, even `git co
 
 ## What it does not catch
 
-| Command | This hook | [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) (paid) |
-|---|---|---|
-| `find . -delete`, `git reset --hard`, `git clean -fdx`, `git checkout -- .` | runs | **blocked** |
-| `git rm -f a` | runs | **blocked** |
-| `bash -c "rm a"`, `bash <<EOF`, `echo "$(rm a)"` | runs | **blocked** |
-| `timeout 10 rm a`, `sudo -u bob rm a` (a value before `rm`) | runs | **blocked** |
-| `X=rm; $X a` (the name comes from a variable) | runs | runs |
-| Deleting from another language, such as Python | runs | runs |
+The hook reads the line before the shell runs it, and looks at which program each command starts. So whole kinds of commands get past it:
+
+| Kind | Examples | This hook | [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) (paid) |
+|---|---|---|---|
+| Deleting without `rm` | `find . -delete`, `unlink a`, `rsync --delete`, `git clean -fdx`, `git checkout -- .`, `git reset --hard`, `git rm -f a` | runs | **blocked** |
+| `rm` inside text that another program runs | `bash -c "rm a"`, `bash <<EOF`, `echo "rm a" \| sh`, `ssh host 'rm a'`, `echo "$(rm a)"` | runs | **blocked** |
+| A prefix that isn't in the list at the top of the file | `flock lock rm a` | runs | knows more of them |
+| A name the shell fills in | `X=rm; $X a`, an alias, `/bin/r? a` | runs | runs |
+| Files and programs that delete inside | `bash clean.sh`, `make clean`, a line of Python | runs | runs |
+| Emptying or overwriting a file | `: > a`, `mv b a` | runs | runs |
+| Inside a container | `docker exec web rm a` | runs | runs |
+
+[WAYS.md](WAYS.md) lists 119 ways to delete a file, with the source of each. 105 of them worked on my Mac, and this hook stops 45 of those.
+
+For a missing prefix, add the word to `PREFIX`.
 
 Plain `git rm a` runs in both. Git refuses it when the file has changes you haven't committed, so the last commit still has the file. `-f` skips that check.
 
-This hook catches slips. It is not a security boundary. Keep files you can't lose in git and in a backup.
+This hook catches slips. It is not a security boundary. For a folder you can't lose, block writing with Claude Code's [sandbox](https://code.claude.com/docs/en/sandboxing). It doesn't depend on how the command is written. And keep your work in git and in a backup.
 
 ## Tests
 
@@ -73,13 +82,20 @@ This hook catches slips. It is not a security boundary. Keep files you can't los
 python3 -m unittest discover -s tests
 ```
 
-They cover 29 commands that must be blocked, 12 that must run, 5 broken inputs that must be blocked, and 12 known gaps.
+They cover 48 commands that must be blocked, 23 that must run, 5 broken inputs that must be blocked, and 24 known gaps.
 
 Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 
 ## Changes
 
-**2026-12-27.** `find . -exec rm {} \;` got through, and so did `rm` after `setsid`, `ionice`, `stdbuf` or `busybox`. All of them are blocked now. Copy `guard_rm.py` again. Thanks to Henry Yan, who found these, and to Sattyam Jain, who suggested the deny rule, both in the comments on DEV.
+**2026-12-27.** Copy `guard_rm.py` again. These got through, and are blocked now:
+
+- `find . -exec rm {} \;`, and `rm` after `setsid`, `ionice` or `busybox`. Thanks to Henry Yan, who found these in the comments on DEV
+- `rm` after a redirect, as in `2>/dev/null rm a`
+- `rm` after a prefix that takes a value, as in `timeout 10 rm a`, `sudo -u bob rm a` or `xargs -n 1 rm`
+- `rm` after `caffeinate`, `taskset`, `coproc` and a few more
+
+`command -v rm` used to be blocked by mistake. It runs now. Thanks also to Sattyam Jain, who suggested the deny rule.
 
 **2026-12-26.** If the hook crashed, the command still ran. Now it is blocked. Copy `guard_rm.py` again, and add `"onFailure": "block"` to your entry in `settings.json`. Thanks to Ky, who pointed out the setting in the comments on DEV.
 

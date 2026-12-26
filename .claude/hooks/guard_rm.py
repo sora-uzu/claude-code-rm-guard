@@ -5,34 +5,50 @@ import re
 import shlex
 import sys
 
-PREFIX = {"sudo", "command", "env", "xargs", "time", "nice", "nohup", "exec",
-          "setsid", "ionice", "stdbuf", "busybox",
-          "if", "elif", "while", "until", "then", "do", "else", "{", "!"}
+# these run the command that comes after them
+PREFIX = {"sudo", "doas", "command", "builtin", "env", "xargs", "parallel", "time", "timeout",
+          "gtimeout", "nice", "nohup", "exec", "coproc", "setsid", "ionice", "stdbuf", "busybox",
+          "caffeinate", "arch", "chrt", "taskset", "strace", "unshare", "watch",
+          "if", "elif", "while", "until", "then", "do", "else", "!"}
+# their options that take a word, such as sudo -u bob (numbers are always skipped)
+TAKES_WORD = {"sudo": "ugCDhpRrTt", "doas": "uC", "env": "uC", "xargs": "IJEd", "exec": "a",
+              "timeout": "s", "gtimeout": "s", "stdbuf": "ioe", "strace": "oe"}
+NUMBER = re.compile(r"[\d.,-]+[smhd]?")
 FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}  # find runs the word after these
 # text handed to a program, not commands
 HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*(['\"]?)(\w+)\1(.*)\n(?:.*\n)*?[ \t]*\2[ \t]*(?=\n|$)")
-# quoted text comes first, so a # inside quotes is not a comment
-COMMENT = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.)|(?<![^\s;&|()])#[^\n]*""", re.S)
+# comments, and redirects such as 2>/dev/null. Quoted text comes first, so it is left alone
+SKIP = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.)|\$'(?:[^'\\]|\\.)*'|(?<![^\s;&|()])#[^\n]*"""
+                  r"""|(?:&|(?<!\w)\d+)?[<>]{1,3}[&|]?[ \t]*(?:'[^']*'|"[^"]*"|[^\s;&|()<>'"])+""", re.S)
 
 
 def runs_rm(command):
-    command = COMMENT.sub(lambda m: m.group(1) or "", HEREDOC.sub(r"\3", command))
+    command = SKIP.sub(lambda m: m.group(1) or " ", HEREDOC.sub(r"\3", command))
     command = command.replace("\\\n", " ").replace("\n", " ; ")
     lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
-    at_head, in_find = True, False
+    at_head, in_find, prefix, skip = True, False, "", False
     for word in lexer:
-        if set(word) <= set("();<>|&") and set(word) - set("<>"):  # ; && | ( and also ); or <(
-            at_head, in_find = True, False
+        name = os.path.basename(word)
+        if word == "{" or set(word) <= set("();<>|&"):  # ; && | ( and also ); or <(
+            at_head, in_find, prefix, skip = True, False, "", False
         elif in_find and word in FIND_RUNS:
-            at_head = True
-        elif at_head and (os.path.basename(word) in PREFIX or word.startswith("-") or "=" in word):
-            continue  # the real command comes after sudo or FOO=1
-        elif at_head:
-            if os.path.basename(word) == "rm":
-                return True
-            in_find = in_find or os.path.basename(word) == "find"
+            at_head, prefix = True, ""
+        elif not at_head:
+            continue
+        elif skip:  # the bob of sudo -u bob
+            skip = False
+        elif name in PREFIX:  # the real command comes later
+            prefix = name
+        elif word.startswith("-"):
+            if prefix == "command" and word in ("-v", "-V"):  # only asks where rm is
+                at_head = False
+            skip = len(word) == 2 and word[1] in TAKES_WORD.get(prefix, "")
+        elif name == "rm":
+            return True
+        elif not (NUMBER.fullmatch(word) or "=" in word):  # timeout 10, FOO=1
+            in_find = in_find or name == "find"
             at_head = False
     return False
 
