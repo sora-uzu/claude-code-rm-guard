@@ -134,7 +134,8 @@ class GuardRm(unittest.TestCase):
             with self.subTest(command=command):
                 result = run(command)
                 self.assertEqual(result.returncode, 2)
-                self.assertIn("trash/", result.stderr)
+                self.assertIn("mv FILE trash/", result.stderr)
+                self.assertIn("tell the user", result.stderr)
 
     def test_allows(self):
         for command in ALLOW:

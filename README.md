@@ -16,7 +16,7 @@ It checks which program each command runs. It does not search the text for `rm`.
 | `echo "never use rm here" >> README.md` | runs |
 | `grep "rm " notes.txt` | runs |
 
-When it blocks a command, it tells Claude to move the file into `trash/` instead.
+When it blocks a command, it gives Claude the command to move the file into `trash/` instead, and asks it to tell you where the file is. `mv` replaces a file with the same name, so if you trash two files called `a.txt`, only the last one is left.
 
 One Python file of about 80 lines. Standard library only, no network calls.
 
@@ -96,6 +96,8 @@ Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 - `rm` after `caffeinate`, `taskset`, `coproc` and a few more
 
 `command -v rm` used to be blocked by mistake. It runs now. Thanks also to Sattyam Jain, who suggested the deny rule.
+
+The message to Claude is new too. I ran the old one 30 times with Claude Haiku 4.5. In 12 runs the file went somewhere other than `trash/`, and in 12 runs Claude said it was deleted or removed. With the new one, all 30 files went to `trash/`, and Claude said so every time.
 
 **2026-12-26.** If the hook crashed, the command still ran. Now it is blocked. Copy `guard_rm.py` again, and add `"onFailure": "block"` to your entry in `settings.json`. Thanks to Ky, who pointed out the setting in the comments on DEV.
 

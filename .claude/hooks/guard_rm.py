@@ -61,7 +61,8 @@ def main():
     except ValueError:  # unbalanced quotes: if we cannot read it, stop it
         found = True
     if found:
-        print("rm cannot be undone. Move the file into a trash/ folder with mv instead.", file=sys.stderr)
+        print("rm cannot be undone. Run this instead: mkdir -p trash && mv FILE trash/ . "
+              "Then tell the user the file is in trash/, not deleted.", file=sys.stderr)
         return 2
     return 0
 
