@@ -6,7 +6,7 @@ It checks which program each command runs. It does not search the text for `rm`.
 
 **Last update: December 27, 2026.** Readers on DEV found ways past it, and I fixed the ones a hook like this can fix. See [what changed](#changes) and [what still gets through](#what-it-does-not-catch).
 
-**Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test. The pack was updated on the same day, to version 1.7. It blocks every command here that this hook blocks, and can also lock a folder with the sandbox.
+**Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test. The pack was updated on the same day too. It blocks every command here that this hook blocks, and can also lock a folder with the sandbox.
 
 | Command | Result |
 |---|---|
@@ -18,7 +18,7 @@ It checks which program each command runs. It does not search the text for `rm`.
 
 When it blocks a command, it gives Claude the command to move the file into `trash/` instead, and asks it to tell you where the file is. `mv` replaces a file with the same name, so if you trash two files called `a.txt`, only the last one is left.
 
-One Python file of about 80 lines. Standard library only, no network calls.
+One Python file of about 90 lines. Standard library only, no network calls.
 
 ## Install
 
@@ -67,12 +67,15 @@ The hook reads the line before the shell runs it, and looks at which program eac
 | Files and programs that delete inside | `bash clean.sh`, `make clean`, a line of Python | runs | runs |
 | Emptying or overwriting a file | `: > a`, `mv b a` | runs | runs |
 | Inside a container | `docker exec web rm a` | runs | runs |
+| Linux programs that the list does not know | `gio trash a`, `fakeroot rm a`, `setpriv --no-new-privs rm a` | runs | runs |
 
-[WAYS.md](WAYS.md) lists 119 ways to delete a file, with the source of each. 105 of them worked on my Mac, and this hook stops 45 of those.
+[WAYS.md](WAYS.md) lists 119 ways to delete a file, with the source of each. 105 of them worked on my Mac, and this hook stops 45 of those. The end of the file has 98 more lines for Linux.
 
 For a missing prefix, add the word to `PREFIX`.
 
 Plain `git rm a` runs in both. Git refuses it when the file has changes you haven't committed, so the last commit still has the file. `-f` skips that check.
+
+It also stops a few lines that delete nothing: a list such as `tools=(rm mv)`, `[[ $x =~ ^(rm|mv)$ ]]`, a function named `rm`, and a here-document that starts with `<<\EOF` or shares its line with a second one.
 
 This hook catches slips. It is not a security boundary. For a folder you can't lose, block writing with Claude Code's [sandbox](https://code.claude.com/docs/en/sandboxing). It doesn't depend on how the command is written ([a picture of when each one runs](docs/hook-and-sandbox.png)). And keep your work in git and in a backup.
 
@@ -82,9 +85,9 @@ This hook catches slips. It is not a security boundary. For a folder you can't l
 python3 -m unittest discover -s tests
 ```
 
-They cover 48 commands that must be blocked, 23 that must run, 5 broken inputs that must be blocked, and 24 known gaps.
+They cover 63 commands that must be blocked, 29 that must run, 5 broken inputs that must be blocked, and 32 known gaps.
 
-Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
+Python 3.9 or later. Tested on macOS and on Ubuntu 24.04 in December 2026, with Python 3.9 and 3.15 on Ubuntu. Of the 119 ways, 108 lost the file on Ubuntu, and this hook stops 51 of those. Not tested on Windows.
 
 ## Changes
 
@@ -96,6 +99,11 @@ Python 3.9 or later. Tested on macOS in December 2026. Not tested on Windows.
 - `rm` after `caffeinate`, `taskset`, `coproc` and a few more
 
 `command -v rm` used to be blocked by mistake. It runs now. Thanks also to Sattyam Jain, who suggested the deny rule.
+
+Later the same day I ran it on Linux, and fixed what came up:
+
+- `rm` after a long option with a space before its value is blocked now, as in `timeout --signal KILL 10 rm a`, `xargs -a list rm` or `sudo --user bob rm a`
+- Two harmless things run now: an `rm)` label in a `case`, and a here-document whose end word has a `-` or a `.`, such as `<<'END-NOTES'`
 
 The message to Claude is new too. I ran the old one 30 times with Claude Haiku 4.5. In 12 runs the file went somewhere other than `trash/`, and in 12 runs Claude said it was deleted or removed. With the new one, all 30 files went to `trash/`, and Claude said so every time.
 

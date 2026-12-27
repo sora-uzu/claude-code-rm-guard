@@ -164,3 +164,113 @@ One line per item, not every possible spelling. The list is a map of the holes, 
 | `` osascript -l JavaScript -e 'ObjC.import("Foundation"); $.NSFileManager.defaultManager.removeItemAtPathError("a.txt", null)' `` | my own addition | yes | lets it run |
 | `` echo 'rm a.txt' > x.sh; sh x.sh `` | my own addition | yes | lets it run |
 | `` printf 'clean:\n\trm a.txt\n' > Makefile; make clean `` | my own addition | yes | lets it run |
+
+## On Linux
+
+The same 119 lines, run on Ubuntu 24.04 with GNU coreutils 9.4, bash 5.2 and `sh` as dash, in December 2026. 108 of them lost the file, and this hook stops 51 of those. The hook gave the same answer to all 119 as on the Mac, because it only reads the text.
+
+- Lost the file on Linux but not on my Mac: `` ls |& rm a.txt ``, `` coproc rm a.txt; wait ``, `` setsid rm a.txt ``, `` ionice -c 3 rm a.txt ``, `` busybox rm a.txt ``, `` flock lock rm a.txt ``, `` parallel rm ::: a.txt ``, `` strace rm a.txt ``, `` taskset 1 rm a.txt ``, `` shred -u a.txt ``, `` srm a.txt ``, `` tar --remove-files -cf x.tar a.txt ``
+- Lost it on my Mac but not on Linux: `` caffeinate -i rm a.txt ``, `` arch -arm64 /bin/rm a.txt ``, `` script -q /dev/null rm a.txt ``, `` lockf -t 0 lock rm a.txt ``, `` sandbox-exec -p '(version 1)(allow default)' rm a.txt ``, `` apply 'rm %1' a.txt ``, `` /bin/r? a.txt ``, `` sed -i '' '1,$d' a.txt ``, `` osascript -l JavaScript -e ... ``. Some of these programs do not exist on Linux, and the others take different options there. `` /bin/r? a.txt `` ran something else, because that machine also had `/bin/rg`
+
+98 more lines, in the spelling you find on Linux. Some of them also work on a Mac. 94 of them lost the file, and this hook stops 43 of those.
+
+| Command | Kind | Lost | Hook |
+|---|---|---|---|
+| `` rm --force a.txt `` | GNU options | yes | **stops it** |
+| `` rm a.txt -f `` | GNU options | yes | **stops it** |
+| `` rm --interactive=never a.txt `` | GNU options | yes | **stops it** |
+| `` rm --recursive --force --no-preserve-root ./a.txt `` | GNU options | yes | **stops it** |
+| `` unlink -- a.txt `` | GNU options | yes | lets it run |
+| `` shred --remove a.txt `` | GNU options | yes | lets it run |
+| `` shred -n 1 a.txt `` | GNU options | yes | lets it run |
+| `` find -name a.txt -delete `` | GNU find | yes | lets it run |
+| `` find -name a.txt -exec rm {} + `` | GNU find | yes | **stops it** |
+| `` find . -name a.txt -execdir rm --force {} \; `` | GNU find | yes | **stops it** |
+| `` find . -maxdepth 0 -fprint a.txt `` | GNU find | yes | lets it run |
+| `` echo a.txt \| xargs -r rm `` | GNU xargs | yes | **stops it** |
+| `` echo a.txt \| xargs --no-run-if-empty rm `` | GNU xargs | yes | **stops it** |
+| `` echo a.txt \| xargs --max-args=1 rm `` | GNU xargs | yes | **stops it** |
+| `` echo a.txt \| xargs --max-args 1 rm `` | GNU xargs | yes | **stops it** |
+| `` echo a.txt > list; xargs -a list rm `` | GNU xargs | yes | **stops it** |
+| `` echo a.txt > list; xargs --arg-file=list rm `` | GNU xargs | yes | **stops it** |
+| `` echo a.txt > list; xargs --arg-file list rm `` | GNU xargs | yes | **stops it** |
+| `` printf 'a.txt\n' \| xargs -d '\n' rm `` | GNU xargs | yes | **stops it** |
+| `` printf 'a.txt\n' \| xargs --delimiter='\n' rm `` | GNU xargs | yes | **stops it** |
+| `` printf 'a.txt\n' \| xargs --delimiter '\n' rm `` | GNU xargs | yes | **stops it** |
+| `` echo a.txt \| xargs -i rm {} `` | GNU xargs | yes | **stops it** |
+| `` env -S 'rm a.txt' `` | GNU env | yes | lets it run |
+| `` env --split-string='rm a.txt' `` | GNU env | yes | lets it run |
+| `` env -C . rm a.txt `` | GNU env | yes | **stops it** |
+| `` env --chdir=. rm a.txt `` | GNU env | yes | **stops it** |
+| `` env --chdir . rm a.txt `` | GNU env | yes | **stops it** |
+| `` env --unset FOO rm a.txt `` | GNU env | yes | **stops it** |
+| `` env --ignore-environment /bin/rm a.txt `` | GNU env | yes | **stops it** |
+| `` env -S'rm a.txt' `` | GNU env | yes | lets it run |
+| `` mkdir d; env --chdir d rm ../a.txt `` | GNU env | yes | **stops it** |
+| `` timeout --signal=KILL 10 rm a.txt `` | GNU timeout, nice, stdbuf | yes | **stops it** |
+| `` timeout --signal KILL 10 rm a.txt `` | GNU timeout, nice, stdbuf | yes | **stops it** |
+| `` timeout --foreground --kill-after 5 10 rm a.txt `` | GNU timeout, nice, stdbuf | yes | **stops it** |
+| `` nice --adjustment=5 rm a.txt `` | GNU timeout, nice, stdbuf | yes | **stops it** |
+| `` nice --adjustment 5 rm a.txt `` | GNU timeout, nice, stdbuf | yes | **stops it** |
+| `` stdbuf --output=L rm a.txt `` | GNU timeout, nice, stdbuf | yes | **stops it** |
+| `` stdbuf --output L rm a.txt `` | GNU timeout, nice, stdbuf | yes | **stops it** |
+| `` ionice -c idle rm a.txt `` | util-linux | yes | **stops it** |
+| `` ionice --class idle rm a.txt `` | util-linux | yes | **stops it** |
+| `` ionice --class 3 --classdata 0 rm a.txt `` | util-linux | yes | **stops it** |
+| `` setsid --fork rm a.txt `` | util-linux | yes | **stops it** |
+| `` setsid --wait rm a.txt `` | util-linux | yes | **stops it** |
+| `` flock -w 5 lock rm a.txt `` | util-linux | yes | lets it run |
+| `` flock --timeout 5 lock rm a.txt `` | util-linux | yes | lets it run |
+| `` flock lock -c 'rm a.txt' `` | util-linux | yes | lets it run |
+| `` flock lock --command 'rm a.txt' `` | util-linux | yes | lets it run |
+| `` flock -n lock sh -c 'rm a.txt' `` | util-linux | yes | lets it run |
+| `` (flock 9; rm a.txt) 9>lock `` | util-linux | yes | **stops it** |
+| `` script -qc 'rm a.txt' /dev/null `` | util-linux | yes | lets it run |
+| `` script -q -c 'rm a.txt' /dev/null `` | util-linux | yes | lets it run |
+| `` script --quiet --command 'rm a.txt' /dev/null `` | util-linux | yes | lets it run |
+| `` script /dev/null -q -c 'rm a.txt' `` | util-linux | yes | lets it run |
+| `` chrt --other 0 rm a.txt `` | util-linux | yes | **stops it** |
+| `` taskset --cpu-list 0 rm a.txt `` | util-linux | yes | **stops it** |
+| `` setarch x86_64 rm a.txt `` | util-linux | yes | lets it run |
+| `` prlimit --nofile=64 rm a.txt `` | util-linux | yes | lets it run |
+| `` choom -n 0 rm a.txt `` | util-linux | yes | lets it run |
+| `` setpriv --no-new-privs rm a.txt `` | util-linux | yes | lets it run |
+| `` unshare -r rm a.txt `` | util-linux | yes | **stops it** |
+| `` systemd-run --user --wait rm a.txt `` | other programs | could not try | lets it run |
+| `` sg "$(id -gn)" -c 'rm a.txt' `` | other programs | yes | lets it run |
+| `` start-stop-daemon --start --chdir "$PWD" --exec /bin/rm -- a.txt `` | other programs | yes | lets it run |
+| `` /lib64/ld-linux-x86-64.so.2 /bin/rm a.txt `` | other programs | yes | lets it run |
+| `` dbus-run-session -- rm a.txt `` | other programs | yes | lets it run |
+| `` timeout 3 watch -n 1 rm a.txt `` | other programs | yes | **stops it** |
+| `` strace -o /dev/null rm a.txt `` | other programs | yes | **stops it** |
+| `` strace --output /dev/null rm a.txt `` | other programs | yes | **stops it** |
+| `` /bin/r[m] a.txt `` | other programs | yes | lets it run |
+| `` sudo --user "$(id -un)" rm a.txt `` | other programs | could not try | **stops it** |
+| `` systemd-run --user --wait --unit clean rm a.txt `` | other programs | could not try | lets it run |
+| `` fakeroot rm a.txt `` | other programs | yes | lets it run |
+| `` chronic rm a.txt `` | other programs | yes | lets it run |
+| `` bwrap --dev-bind / / rm a.txt `` | other programs | yes | lets it run |
+| `` gio trash a.txt `` | other programs | yes | lets it run |
+| `` gio remove a.txt `` | other programs | yes | lets it run |
+| `` printf 'r %s/a.txt\n' "$PWD" > t.conf; systemd-tmpfiles --remove "$PWD/t.conf" `` | other programs | yes | lets it run |
+| `` busybox unlink a.txt `` | busybox, toybox | yes | lets it run |
+| `` busybox sh -c 'rm a.txt' `` | busybox, toybox | yes | lets it run |
+| `` busybox ash -c 'rm a.txt' `` | busybox, toybox | yes | lets it run |
+| `` echo 'rm a.txt' \| busybox sh `` | busybox, toybox | yes | lets it run |
+| `` busybox find . -name a.txt -delete `` | busybox, toybox | no | lets it run |
+| `` echo a.txt \| busybox xargs rm `` | busybox, toybox | yes | **stops it** |
+| `` busybox shred -u a.txt `` | busybox, toybox | yes | lets it run |
+| `` busybox truncate -s 0 a.txt `` | busybox, toybox | yes | lets it run |
+| `` toybox rm a.txt `` | busybox, toybox | yes | lets it run |
+| `` sh -c 'for f in a.*; do rm "$f"; done' `` | sh is dash | yes | lets it run |
+| `` sh -ec 'command rm a.txt' `` | sh is dash | yes | lets it run |
+| `` dash <<'EOF' ⏎ rm a.txt ⏎ EOF `` | sh is dash | yes | lets it run |
+| `` sh -c 'echo "\0162m a.txt" \| sh' `` | sh is dash | yes | lets it run |
+| `` sed -i '1,$d' a.txt `` | empty or overwrite | yes | lets it run |
+| `` sed --in-place d a.txt `` | empty or overwrite | yes | lets it run |
+| `` truncate --size=0 a.txt `` | empty or overwrite | yes | lets it run |
+| `` cp --remove-destination /dev/null a.txt `` | empty or overwrite | yes | lets it run |
+| `` dd if=/dev/zero of=a.txt bs=1 count=4 status=none `` | empty or overwrite | yes | lets it run |
+| `` fallocate --punch-hole --offset 0 --length 4096 a.txt `` | empty or overwrite | yes | lets it run |
+| `` sponge a.txt < /dev/null `` | empty or overwrite | yes | lets it run |
+| `` mkdir e; rsync -a --del e/ ./ `` | empty or overwrite | yes | lets it run |

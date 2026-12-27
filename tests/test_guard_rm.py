@@ -55,6 +55,22 @@ BLOCK = [
     "exec -a x rm a",
     "coproc rm a",
     'echo "unbalanced',  # cannot be read, so it is stopped
+    # options that take a word, in the GNU spelling. Found on Linux
+    "xargs -a list rm",
+    "xargs --arg-file list rm",
+    "ls | xargs --delimiter '\\n' rm",
+    "env --unset FOO rm a",
+    "env --chdir src rm a",
+    "timeout --signal KILL 10 rm a",
+    "stdbuf --output L rm a",
+    "ionice -c idle rm a",
+    "ionice --class idle rm a",
+    "strace --output log rm a",
+    "sudo --user bob rm a",
+    "case x in a) ls;; x) rm a;; esac",
+    "case x in\n  a) ls ;;\n  *) ls ;;\nesac\nrm a",
+    "for case in a b; do rm $case; done",
+    "for ((i=0;;i++)); do rm a; done",
 ]
 ALLOW = [
     'git commit -m "rm the old file"',
@@ -80,6 +96,13 @@ ALLOW = [
     "echo $'it\\'s'",
     "docker rm web",
     "npm rm lodash",
+    # the rm of a case label is a name to compare, not a command
+    "case $1 in add) echo add;; rm) echo remove;; esac",
+    "case $1 in\n  rm|del) echo remove ;;\n  *) echo other ;;\nesac",
+    "cat <<'END-NOTES' > notes.md\nit's fine to write rm here\nrm a\nEND-NOTES",
+    "xargs --arg-file list grep rm",
+    "timeout --signal KILL 10 grep rm a",
+    "sudo --user bob grep rm a",
 ]
 # Known gaps. If one of these starts to be blocked, update the README.
 NOT_CAUGHT = [
@@ -107,6 +130,15 @@ NOT_CAUGHT = [
     "python3 -c 'import os; os.remove(\"a\")'",
     ": > a",
     "docker exec web rm a",
+    # Linux
+    "flock lock -c 'rm a'",
+    "script -qc 'rm a' /dev/null",
+    "env -S 'rm a'",
+    "setpriv --no-new-privs rm a",
+    "fakeroot rm a",
+    "gio trash a",
+    "shred -u a",
+    "truncate --size=0 a",
 ]
 
 
