@@ -74,7 +74,7 @@ For a missing prefix, add the word to `PREFIX`.
 
 Plain `git rm a` runs in both. Git refuses it when the file has changes you haven't committed, so the last commit still has the file. `-f` skips that check.
 
-This hook catches slips. It is not a security boundary. For a folder you can't lose, block writing with Claude Code's [sandbox](https://code.claude.com/docs/en/sandboxing). It doesn't depend on how the command is written. And keep your work in git and in a backup.
+This hook catches slips. It is not a security boundary. For a folder you can't lose, block writing with Claude Code's [sandbox](https://code.claude.com/docs/en/sandboxing). It doesn't depend on how the command is written ([a picture of when each one runs](docs/hook-and-sandbox.png)). And keep your work in git and in a backup.
 
 ## Tests
 
