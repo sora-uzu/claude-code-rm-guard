@@ -6,7 +6,7 @@ It checks which program each command runs. It does not search the text for `rm`.
 
 **Last update: December 27, 2026.** Readers on DEV found ways past it, and I fixed the ones a hook like this can fix. See [what changed](#changes) and [what still gets through](#what-it-does-not-catch).
 
-**Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test. The pack was updated on the same day, to version 1.6. It blocks every command here that this hook blocks, and can also lock a folder with the sandbox.
+**Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test. The pack was updated on the same day, to version 1.7. It blocks every command here that this hook blocks, and can also lock a folder with the sandbox.
 
 | Command | Result |
 |---|---|
