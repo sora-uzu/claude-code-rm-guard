@@ -22,7 +22,9 @@ One Python file of about 90 lines. Standard library only, no network calls.
 
 ## Install
 
-**In one line**, with Claude Code 2.1.275 or later. Type this in Claude Code:
+You need Python 3.8 or later as `python3`. Check with `python3 --version`.
+
+**In one line**, with Claude Code 2.1.275 or later. If you copied the hook by hand before, take that entry out of `settings.json` first. Otherwise both copies run, and the old one keeps blocking after you remove the plugin. Then type this in Claude Code:
 
 ```
 /plugin install uzu-rm-guard --marketplace sora-uzu/claude-code-rm-guard
@@ -57,10 +59,11 @@ With both, all of these are stopped or wait for your answer.
 
 ## If the hook itself breaks
 
-A hook that crashes exits with code 1, and Claude Code then runs the command anyway. Two things here stop that:
+A hook that crashes exits with code 1, and Claude Code then runs the command anyway. Three things here stop that:
 
 - `guard_rm.py` catches its own errors and exits with 2, which blocks the command. This works on any version.
-- `"onFailure": "block"` in `settings.json` also covers a timeout, a missing `python3`, or a typo in the file. It needs Claude Code 2.1.295 or later. On 2.1.291 it was ignored and did no harm.
+- `|| exit 2` at the end of the hook's command covers a missing `python3` or a typo in the file, on any version. Without it, on 2.1.291, plugin 1.0.0 let `rm a` run when `python3` was missing. If `python3` is older than 3.8, `guard_rm.py` stops every command and says so.
+- `"onFailure": "block"` covers a timeout. It needs Claude Code 2.1.295 or later, and older versions ignore it.
 
 The catch: while the hook is broken, every Bash command is blocked, even `git commit`. Fix `guard_rm.py`, or take the entry out of `settings.json`. If you installed the plugin, run `claude plugin disable uzu-rm-guard@sora-uzu`.
 
@@ -97,9 +100,11 @@ python3 -m unittest discover -s tests
 
 They cover 63 commands that must be blocked, 29 that must run, 5 broken inputs that must be blocked, and 32 known gaps.
 
-Python 3.9 or later. Tested on macOS and on Ubuntu 24.04 in December 2026, with Python 3.9 and 3.15 on Ubuntu. Of the 119 ways, 108 lost the file on Ubuntu, and this hook stops 51 of those. Not tested on Windows.
+Python 3.8 or later. Tested on macOS and on Ubuntu 24.04 in December 2026, with Python 3.8, 3.9 and 3.15 on Ubuntu. Of the 119 ways, 108 lost the file on Ubuntu, and this hook stops 51 of those. Not tested on Windows.
 
 ## Changes
+
+**2026-12-29, plugin 1.0.1.** If you copied the hook by hand, copy `guard_rm.py` again and add `|| exit 2` to your entry in `settings.json`. With Python 3.7, five of the test commands got through with no message, such as `if true; then rm a; fi`. Now every command is stopped there, and the message says why. A missing `python3` is stopped on any version of Claude Code.
 
 **2026-12-28.** You can install it as a plugin now, in one line. The hook itself did not change, so a copy from December 27 is still the latest.
 

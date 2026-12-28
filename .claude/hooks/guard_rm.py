@@ -78,6 +78,10 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.version_info < (3, 8):  # shlex keeps "true;" as one word there, so some rm would run
+        print("rm guard needs Python 3.8 or later. python3 here is %d.%d, so this command was stopped."
+              % sys.version_info[:2], file=sys.stderr)
+        sys.exit(2)
     try:
         code = main()
     except Exception as e:  # a crash exits with 1, and the command would still run

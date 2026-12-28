@@ -2,6 +2,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HOOK = pathlib.Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "guard_rm.py"
@@ -186,6 +187,15 @@ class GuardRm(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("crashed", result.stderr)
 
+    def test_old_python_blocks(self):
+        # the last lines of the hook, run as if this were Python 3.7
+        fake = ("import runpy, sys; sys.version_info = (3, 7, 9); "
+                "runpy.run_path(sys.argv[1], run_name='__main__')")
+        done = subprocess.run([sys.executable, "-c", fake, str(HOOK)], capture_output=True, text=True,
+                              input=json.dumps({"tool_input": {"command": "ls"}}))
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn("needs Python 3.8", done.stderr)
+
 
 class Plugin(unittest.TestCase):
     def test_plugin_runs_the_same_file(self):
@@ -195,6 +205,15 @@ class Plugin(unittest.TestCase):
         call = json.dumps({"tool_name": "Bash", "tool_input": {"command": "rm a"}})
         done = subprocess.run(command, shell=True, input=call, capture_output=True, text=True)
         self.assertEqual((entry["matcher"], done.returncode), ("Bash", 2), done.stderr)
+
+    def test_missing_python_blocks(self):
+        root = HOOK.parents[2]
+        entry = json.loads((root / "hooks" / "hooks.json").read_text())["hooks"]["PreToolUse"][0]
+        with tempfile.TemporaryDirectory() as empty:
+            done = subprocess.run(["/bin/sh", "-c", entry["hooks"][0]["command"]], input="{}",
+                                  capture_output=True, text=True, env={"PATH": empty})
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn("python3", done.stderr)
 
     def test_names_agree(self):
         folder = HOOK.parents[2] / ".claude-plugin"
