@@ -187,5 +187,21 @@ class GuardRm(unittest.TestCase):
                 self.assertIn("crashed", result.stderr)
 
 
+class Plugin(unittest.TestCase):
+    def test_plugin_runs_the_same_file(self):
+        root = HOOK.parents[2]
+        entry = json.loads((root / "hooks" / "hooks.json").read_text())["hooks"]["PreToolUse"][0]
+        command = entry["hooks"][0]["command"].replace("${CLAUDE_PLUGIN_ROOT}", str(root))
+        call = json.dumps({"tool_name": "Bash", "tool_input": {"command": "rm a"}})
+        done = subprocess.run(command, shell=True, input=call, capture_output=True, text=True)
+        self.assertEqual((entry["matcher"], done.returncode), ("Bash", 2), done.stderr)
+
+    def test_names_agree(self):
+        folder = HOOK.parents[2] / ".claude-plugin"
+        plugin = json.loads((folder / "plugin.json").read_text())
+        market = json.loads((folder / "marketplace.json").read_text())
+        self.assertEqual([plugin["name"]], [p["name"] for p in market["plugins"]])
+
+
 if __name__ == "__main__":
     unittest.main()

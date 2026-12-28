@@ -4,7 +4,7 @@ A Claude Code hook that blocks `rm`, and leaves `git commit -m "rm the old file"
 
 It checks which program each command runs. It does not search the text for `rm`.
 
-**Last update: December 27, 2026.** Readers on DEV found ways past it, and I fixed the ones a hook like this can fix. See [what changed](#changes) and [what still gets through](#what-it-does-not-catch).
+**Last update: December 28, 2026.** Readers on DEV found ways past it, and I fixed the ones a hook like this can fix. See [what changed](#changes) and [what still gets through](#what-it-does-not-catch).
 
 **Need more than `rm`?** My paid pack, [Claude Code Guardrails](https://uzunaruda.gumroad.com/l/wwwvrz) ($9), has 8 hooks. It also stops force pushes, commits to `main`, keys written into files, and "done" without a passing test. The pack was updated on the same day too. It blocks every command here that this hook blocks, and can also lock a folder with the sandbox.
 
@@ -22,9 +22,19 @@ One Python file of about 90 lines. Standard library only, no network calls.
 
 ## Install
 
+**In one line**, with Claude Code 2.1.275 or later. Type this in Claude Code:
+
+```
+/plugin install uzu-rm-guard --marketplace sora-uzu/claude-code-rm-guard
+```
+
+It runs in all your projects. To take it out, run `claude plugin uninstall uzu-rm-guard@sora-uzu` in a terminal.
+
+**By hand**, for one project or an older version:
+
 1. Copy [`.claude/hooks/guard_rm.py`](.claude/hooks/guard_rm.py) into your project's `.claude/hooks/` folder.
 2. Add the `PreToolUse` entry from [`.claude/settings.json`](.claude/settings.json) to your own `.claude/settings.json`. If you already have hooks, add it next to them.
-3. Type `/hooks` in Claude Code. The new entry should be listed.
+Either way, type `/hooks` in Claude Code. The new entry should be listed.
 
 **Then break the rule on purpose.** In a throwaway folder, create `old.log` and ask Claude to delete it with `rm`. If it is refused and the file is still there, the hook works.
 
@@ -52,7 +62,7 @@ A hook that crashes exits with code 1, and Claude Code then runs the command any
 - `guard_rm.py` catches its own errors and exits with 2, which blocks the command. This works on any version.
 - `"onFailure": "block"` in `settings.json` also covers a timeout, a missing `python3`, or a typo in the file. It needs Claude Code 2.1.295 or later. On 2.1.291 it was ignored and did no harm.
 
-The catch: while the hook is broken, every Bash command is blocked, even `git commit`. Fix `guard_rm.py`, or take the entry out of `settings.json`.
+The catch: while the hook is broken, every Bash command is blocked, even `git commit`. Fix `guard_rm.py`, or take the entry out of `settings.json`. If you installed the plugin, run `claude plugin disable uzu-rm-guard@sora-uzu`.
 
 ## What it does not catch
 
@@ -90,6 +100,8 @@ They cover 63 commands that must be blocked, 29 that must run, 5 broken inputs t
 Python 3.9 or later. Tested on macOS and on Ubuntu 24.04 in December 2026, with Python 3.9 and 3.15 on Ubuntu. Of the 119 ways, 108 lost the file on Ubuntu, and this hook stops 51 of those. Not tested on Windows.
 
 ## Changes
+
+**2026-12-28.** You can install it as a plugin now, in one line. The hook itself did not change, so a copy from December 27 is still the latest.
 
 **2026-12-27.** Copy `guard_rm.py` again. These got through, and are blocked now:
 

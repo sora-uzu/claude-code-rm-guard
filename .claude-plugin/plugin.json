@@ -1,0 +1,10 @@
+{
+  "name": "uzu-rm-guard",
+  "displayName": "rm guard",
+  "version": "1.0.0",
+  "description": "Blocks rm in Bash commands and lets git commit -m \"rm the old file\" through. Claude moves the file to trash/ instead.",
+  "author": { "name": "sora-uzu" },
+  "homepage": "https://github.com/sora-uzu/claude-code-rm-guard",
+  "repository": "https://github.com/sora-uzu/claude-code-rm-guard",
+  "license": "MIT"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "sora-uzu",
+  "description": "Claude Code hooks by sora-uzu",
+  "owner": { "name": "sora-uzu" },
+  "plugins": [
+    { "name": "uzu-rm-guard", "source": "./" }
+  ]
+}
